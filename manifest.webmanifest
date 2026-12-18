@@ -1,0 +1,16 @@
+{
+  "name": "Up to Something Studio",
+  "short_name": "Studio",
+  "description": "Services, leads, projects and portfolio for Up to Something Studio.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3ebdd",
+  "theme_color": "#5f6442",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
