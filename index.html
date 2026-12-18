@@ -146,6 +146,8 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:8px}summary
 .gbtn svg{width:20px;height:20px}
 .gerr{color:var(--terra);font-size:14px;text-align:center;margin-top:12px}.gerr:empty{display:none}
 .acct{font-size:14px;color:var(--muted);margin:0 0 10px}
+.pv{display:flex;align-items:center;gap:6px;background:var(--ochre);color:#2d2219;border-radius:999px;padding:3px 4px 3px 12px;font-size:13px;font-weight:700;flex:none}
+.pv button{border:0;border-radius:999px;background:rgba(255,255,255,.75);color:#2d2219;font-size:13px;font-weight:600;min-height:30px;padding:0 10px;cursor:pointer}
 [hidden]{display:none!important}
 @media(min-width:900px){
  .app{grid-template-columns:236px 1fr;height:100dvh;overflow:hidden}
@@ -226,6 +228,10 @@ const pst=k=>(PST.find(s=>s[0]===k)||PST[0])[1];
 const COLS=['clients','leads','services','portfolio','projects'];
 const S={business:null,studio:{},clients:[],leads:[],services:[],portfolio:[],projects:[]};
 const got={},have={};let fs=null,auth=null,U=null,memory=false,loaded=false;
+/* Preview mode: opening the link with ?preview runs the whole app on test data kept in this browser only.
+   It never starts Firebase, so it can't read or change the real studio. */
+const PREVIEW=new URLSearchParams(location.search).has('preview');const PKEY='studio-preview-v1';
+function keep(){if(!PREVIEW)return;try{localStorage.setItem(PKEY,JSON.stringify(S))}catch(e){toast('Preview storage is full. Remove a few photos or reset the preview.',4000)}}
 /* Everything is saved under users/{uid}/… in Firestore, so each Google account only ever sees its own studio. */
 const colRef=c=>collection(fs,'users',U,c);
 const docRef=(c,id)=>doc(fs,'users',U,c,id);
@@ -236,10 +242,10 @@ function sortAll(){S.leads.sort((a,b)=>(b.created||0)-(a.created||0));S.portfoli
 async function put(col,id,data){
  if(!fs&&!memory)throw{code:'unavailable'};
  const cur=id?S[col].find(x=>x.id===id):null;const body={...(cur||{}),...data};delete body.id;if(!cur)body.created=body.created||Date.now();
- if(memory){id=id||uid();const i=S[col].findIndex(x=>x.id===id);if(i>=0)S[col][i]={...body,id};else S[col].push({...body,id});sortAll();refresh();return id}
+ if(memory){id=id||uid();const i=S[col].findIndex(x=>x.id===id);if(i>=0)S[col][i]={...body,id};else S[col].push({...body,id});sortAll();keep();refresh();return id}
  const ref=id?docRef(col,id):doc(colRef(col));await write(setDoc(ref,body));return ref.id}
-async function del(col,id){if(memory){S[col]=S[col].filter(x=>x.id!==id);refresh();return}await write(deleteDoc(docRef(col,id)))}
-async function putMeta(key,data){S[key]={...(S[key]||{}),...data};if(memory){refresh();return}await write(setDoc(docRef('meta',key),S[key]))}
+async function del(col,id){if(memory){S[col]=S[col].filter(x=>x.id!==id);keep();refresh();return}await write(deleteDoc(docRef(col,id)))}
+async function putMeta(key,data){S[key]={...(S[key]||{}),...data};if(memory){keep();refresh();return}await write(setDoc(docRef('meta',key),S[key]))}
 function failed(e){const c=e&&e.code;toast(c==='resource-exhausted'?'The studio hit today’s free saving limit. It resets tomorrow.':c==='permission-denied'?'This account can’t save here. Try signing out and back in.':c==='unavailable'?'You’re offline. Try again when you’re connected.':'Couldn’t save. Try again in a moment.',4000)}
 
 /* ---- photos: kept in their own records so the portfolio list stays light ---- */
@@ -585,7 +591,7 @@ function renderWelcome(){const B=S.business;if(!loaded||(B&&'website' in B)){$('
 let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);if(ms)tt=setTimeout(()=>t.hidden=true,ms)}
 let rq=0;function refresh(){cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{renderNav();renderChap();checkReveal();if(P.mod&&(!P.edit||P.stale)&&!(document.activeElement&&$('#pb').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))renderPanel();renderWelcome()})}
 function checkLoaded(){if(!loaded&&COLS.every(c=>got[c])&&got.business){loaded=true;$('#banner').innerHTML='';drawScene();route()}refresh()}
-function goMemory(msg){memory=true;loaded=true;$('#banner').innerHTML=`<div class="banner">${msg}</div>`;drawScene();refresh();setTimeout(()=>route(),0)}
+function goMemory(msg){memory=true;loaded=true;$('#banner').innerHTML=msg?`<div class="banner">${msg}</div>`:'';drawScene();refresh();setTimeout(()=>route(),0)}
 
 /* ---- sign-in gate ---- */
 const GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
@@ -613,6 +619,13 @@ function listen(){
  COLS.forEach(c=>onSnapshot(colRef(c),{includeMetadataChanges:true},s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));sortAll();have[c]=1;if(!s.metadata.fromCache){got[c]=1;clearTimeout(timer)}checkLoaded()},err));
  ['business','studio'].forEach(k=>onSnapshot(docRef('meta',k),{includeMetadataChanges:true},s=>{S[k]=s.exists()?{...s.data()}:(k==='business'?null:{});have[k]=1;if(!s.metadata.fromCache)got[k]=1;checkLoaded()},err))}
 
+function previewBadge(){const b=document.createElement('div');b.className='pv';b.innerHTML='Preview <button type="button" id="pv-reset">Reset</button>';$('.top').insertBefore(b,$('#av'));
+ const r=$('#pv-reset');r.onclick=()=>{if(!r.dataset.sure){r.dataset.sure=1;r.textContent='Tap again';setTimeout(()=>{delete r.dataset.sure;r.textContent='Reset'},4000);return}
+  try{localStorage.removeItem(PKEY)}catch(e){}location.replace(location.pathname+'?preview')}}
+if(PREVIEW){let saved=null;try{saved=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}
+ if(saved&&typeof saved==='object')for(const k of Object.keys(S))if(k in saved)S[k]=saved[k];
+ sortAll();previewBadge();goMemory('')}
+else{
 const ready=firebaseConfig&&firebaseConfig.apiKey&&!/PASTE/i.test(firebaseConfig.apiKey)&&firebaseConfig.projectId&&!/PASTE/i.test(firebaseConfig.projectId);
 if(!ready)gate('setup');
 else{
@@ -625,7 +638,7 @@ else{
   if(!u){if(U){location.reload();return}gate('signin');return}
   if(allow.length&&!allow.includes((u.email||'').toLowerCase())){gate('denied',u.email||'another account');return}
   if(U===u.uid)return;
-  U=u.uid;gate(null);listen()})}
+  U=u.uid;gate(null);listen()})}}
 }
 </script>
 </body>

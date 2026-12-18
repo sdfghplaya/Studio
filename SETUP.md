@@ -68,7 +68,7 @@ Each Google account can now see only its own studio, and nobody who isn't signed
 ## Part B: GitHub (the web address)
 
 ### 6. Make the account and the repository
-1. Make a free account at **github.com/signup**. Your username becomes part of the web address, like `yourname.github.io/studio`, so pick one you're happy for Steph to see.
+1. Make a free account at **github.com/signup**. Your username becomes part of the web address, like `yourname.github.io/Studio`, so pick one you're happy for Steph to see.
 2. Connect GitHub to Claude (claude.ai/connect-github).
 3. On github.com, tap **+** → **New repository**. Name it `studio`, set it to **Public**, and tap **Create repository**.
 
@@ -79,7 +79,7 @@ It needs to be public because free GitHub web hosting only works for public repo
 
 ### 7. Let the new address use Google sign-in
 1. Back in Firebase, open **Build → Authentication → Settings → Authorized domains**.
-2. Tap **Add domain** and enter `yourname.github.io` (your GitHub username, nothing else: no `https://` and no `/studio`).
+2. Tap **Add domain** and enter `yourname.github.io` (your GitHub username, nothing else: no `https://` and no `/Studio`).
 3. Tap **Add**.
 
 ---
@@ -91,6 +91,22 @@ It needs to be public because free GitHub web hosting only works for public repo
 3. On a computer, she opens the same link and signs in once.
 
 Optional: tell Claude her Gmail address, and the studio will only let that account in.
+
+---
+
+## The live link
+
+**https://sdfghplaya.github.io/Studio/** (capital S: the address follows the repository's name exactly, and a lowercase `/studio/` doesn't open).
+
+## Testing without signing in
+
+Add `?preview` to the end of the link: **https://sdfghplaya.github.io/Studio/?preview**
+
+- It skips Google sign-in and runs the whole studio on test data kept only in that browser.
+- It never connects to Firebase, so Steph's real records can't be read or changed.
+- Your test data stays there when you reload, so you can come back to it.
+- A yellow **Preview** badge sits at the top. Tap **Reset** twice to wipe the test data and start the welcome steps over.
+- Photos are kept in the browser's small storage, so only a handful fit. Reset if it says storage is full.
 
 ---
 
