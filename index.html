@@ -6,14 +6,14 @@
 <title>Up to Something Studio</title>
 <meta name="description" content="Steph's studio: services, leads, projects and portfolio for Up to Something Studio.">
 <meta name="theme-color" content="#5f6442">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Studio">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="modulepreload" href="vendor/firebase.js">
+<link rel="modulepreload" href="vendor/firebase.js?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -187,10 +187,10 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:8px}summary
 <input type="file" id="files" accept="image/*" multiple hidden>
 <div class="toast" id="toast" hidden></div>
 <script type="module">
-import {firebaseConfig,allowedEmails} from './firebase-config.js';
-import {initializeApp,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,getDoc,onSnapshot} from './vendor/firebase.js';
+import {firebaseConfig,allowedEmails} from './firebase-config.js?v=3';
+import {initializeApp,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,getDoc,onSnapshot} from './vendor/firebase.js?v=3';
 {
-const IW=1672,IH=941,IMG='studio.jpg';
+const IW=1672,IH=941,IMG='studio.jpg?v=3';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>typeof u==='string'&&(u.startsWith('data:image/')||u.startsWith('https://')||u.startsWith('blob:'))?u:'';
@@ -280,10 +280,10 @@ $('#files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';le
 /* ---- chapters: the studio reveals itself ---- */
 const CH=[
  {id:'improvise',t:'Improvise',sub:'Start at the easel. Define what you create and what it costs.',view:[0,300,215,640],unlock:['easel'],
-  steps:[['Choose your creative services',()=>S.services.length>0,'services'],['Describe your offering',()=>S.services.some(s=>s.desc),'svc'],['Set a starting price',()=>S.services.some(s=>+s.price>0),'svc']],
+  steps:[['Choose your creative services',()=>S.services.length>0,'services'],['Describe your offering',()=>S.services.some(s=>s.desc),'svc'],['Set a starting price',()=>S.services.some(s=>+s.price>0),'svcPrice']],
   done:['You know what you offer.','Your services live on the Easel, along with photos of your work. Now let’s find who it’s for.']},
  {id:'advertise',t:'Advertise',sub:'Find the businesses you’d love to paint for.',view:[0,0,760,941],unlock:['window'],
-  steps:[['Pin a business you’d love to paint for',()=>S.leads.length>0,'lead'],['Add who to talk to and how to reach them',()=>S.leads.some(l=>{const c=client(l.clientId)||{};return c.person||c.email||c.phone||c.ig}),'leadEdit'],['Set a follow-up date',()=>S.leads.some(l=>l.followUp),'leadEdit']],
+  steps:[['Pin a business you’d love to paint for',()=>S.leads.length>0,'lead'],['Add who to talk to and how to reach them',()=>S.leads.some(l=>{const c=client(l.clientId)||{};return c.person||c.email||c.phone||c.ig}),'leadEdit'],['Set a follow-up date',()=>S.leads.some(l=>l.followUp),'leadFollow']],
   done:['The Window is open.','Every business you pin lives here, from first hello to a yes.']},
  {id:'prioritize',t:'Prioritize',sub:'Turn interest into real work on the calendar.',view:[0,0,1190,941],unlock:['board','gallery'],
   steps:[['Start your first project',()=>S.projects.length>0,'project'],['Give it a due date',()=>S.projects.some(p=>p.due),'projectEdit'],['Put your best piece on the Gallery Wall',()=>S.portfolio.some(p=>p.featured),'feature']],
@@ -388,6 +388,8 @@ function renderChap(){const el=$('#chap');if(!loaded||!S.business||!('website' i
   return `<button class="step ${ok?'ok':''}" data-step="${a}" ${ok?'disabled':''}><span class="dot ${ok?'ok':''}"></span><span>${esc(t)}</span>${!ok&&prev?'<span class="go">Start</span>':''}</button>`}).join('')}</div>`}
 $('#chap').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b)doStep(b.dataset.step)});
 function doStep(a){
+ if(PREVIEW){pvStep(a);return}
+ if(a==='svcPrice')a='svc';if(a==='leadFollow')a='leadEdit';
  if(a==='upload'){$('#files').click();return}
  if(a==='name'){const p=S.portfolio.find(x=>!x.title)||S.portfolio[0];if(p)openTool('easel',{t:'piece',id:p.id},'work');return}
  if(a==='services'){openTool('easel',null,'services');return}
@@ -417,7 +419,7 @@ function checkReveal(){if(!loaded||!S.business||isFull()||revealing||$('#welcome
 function renderPanel(){if(!P.mod)return;const o=OBJ[P.mod];
  $('#peb').textContent=o.role;$('#ptitle').textContent=P.edit?editTitle():o.name;$('#px').setAttribute('aria-label',P.edit?'Back':'Back to the studio');$('#px').textContent=P.edit?'‹':'×';
  const key=P.mod+'|'+(P.edit?P.edit.t+(P.edit.id||'new'):'list');const keep=key===lastKey?$('#pb').scrollTop:0;lastKey=key;
- $('#pb').innerHTML=stripHTML()+(P.edit?editForm():o.locked?lockedView(o):VIEWS[P.mod]());hydrate($('#pb'));if(PREVIEW)pvFill($('#pb'));$('#pb').scrollTop=keep}
+ $('#pb').innerHTML=stripHTML()+(P.edit&&PREVIEW&&!P.stale?'<button class="btn wide" data-usesample style="margin-bottom:12px">Use sample and save</button>':'')+(P.edit?editForm():o.locked?lockedView(o):VIEWS[P.mod]());hydrate($('#pb'));if(PREVIEW)pvFill($('#pb'));$('#pb').scrollTop=keep}
 let lastKey='';
 function tabs(list){const cur=P.tab[P.mod]||list[0][0];return [cur,`<div class="tabs">${list.map(([k,v])=>`<button class="tab" data-tab="${k}" aria-pressed="${cur===k}">${v}</button>`).join('')}</div>`]}
 function lockedView(o){return `<div class="lockbox"><b>Opens in ${o.locked}</b><ul>${o.coming.map(c=>`<li>${c}</li>`).join('')}</ul></div>
@@ -530,6 +532,7 @@ $('#pb').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.edit){P.edit={t:d.edit,id:d.id};renderPanel();$('#pb').scrollTop=0;return}
  if(d.new){P.edit={t:d.new,id:null};renderPanel();$('#pb').scrollTop=0;return}
  if('upload' in d){$('#files').click();return}
+ if('usesample' in d){pvFill($('#pb'));const sb=$('#pb [data-save]');if(sb)await save(sb.dataset.save,sb);return}
  if('samplepiece' in d){await pvPiece();toast('Sample piece added');return}
  if(d.jump){const k=d.jump==='lead'?'window':'board';if(P.mod===k){P.edit={t:d.jump,id:d.id};renderPanel()}else{P.pending={t:d.jump,id:d.id};location.hash=k}return}
  if('export' in d){exportData();return}
@@ -631,9 +634,9 @@ const SMP={
  service:[{name:'Seasonal window painting',kind:'window',price:'300',unit:'per window',timeline:'1 day on site',desc:'Hand-painted designs for your shopfront, changed with the seasons. I handle the design, the painting and the removal.'},
   {name:'Interior mural',kind:'mural',price:'25',unit:'per sq ft',timeline:'1 to 2 weeks',desc:'A custom mural designed with you, sketched for your approval, then painted on site.'},
   {name:'Holiday windows',kind:'window',price:'350',unit:'per window',timeline:'Half a day',desc:'Festive window art for the holidays, washable and removed in January.'}],
- piece:[{title:'Café winter windows',year:'2025',for:'Maple Leaf Café',place:'Kensington',desc:'Snowflakes and cocoa mugs across three front windows.',testimonial:'Customers stop to take photos every day.',img:'studio.jpg',kind:'window'},
-  {title:'Florist spring door',year:'2025',for:'Bloom & Stem Florist',place:'Inglewood',desc:'Tulips and vines climbing the door glass.',testimonial:'Our busiest spring yet.',img:'icons/icon-512.png',kind:'window'},
-  {title:'Studio still life',year:'2024',for:'Personal',place:'Home studio',desc:'A vase study that became the studio’s logo.',testimonial:'',img:'icons/apple-touch-icon.png',kind:''}],
+ piece:[{title:'Café winter windows',year:'2025',for:'Maple Leaf Café',place:'Kensington',desc:'Snowflakes and cocoa mugs across three front windows.',testimonial:'Customers stop to take photos every day.',img:'studio.jpg?v=3',kind:'window'},
+  {title:'Florist spring door',year:'2025',for:'Bloom & Stem Florist',place:'Inglewood',desc:'Tulips and vines climbing the door glass.',testimonial:'Our busiest spring yet.',img:'icons/icon-512.png?v=3',kind:'window'},
+  {title:'Studio still life',year:'2024',for:'Personal',place:'Home studio',desc:'A vase study that became the studio’s logo.',testimonial:'',img:'icons/apple-touch-icon.png?v=3',kind:''}],
  project:[{title:'Maple Leaf Café winter windows',client:'Maple Leaf Café',service:'window',status:'scheduled',fee:'450',start:5,due:7,location:'Kensington',notes:'Three front windows. Paint before opening hours.'},
   {title:'Northside Brewing patio mural',client:'Northside Brewing',service:'mural',status:'planning',fee:'3200',start:20,due:35,location:'Bridgeland',notes:'About 130 sq ft on the patio wall.'}],
  task:['Sketch the design','Buy paint and brushes','Book the install day','Send the client a photo']};
@@ -667,7 +670,29 @@ async function pvFillStudio(){
  const first=S.portfolio.find(x=>x.title===SMP.piece[0].title);if(first&&!S.portfolio.some(x=>x.featured))await put('portfolio',first.id,{featured:true})
  renderWelcome();renderNav();refresh()}
 
-function previewBadge(){const b=document.createElement('div');b.className='pv';b.innerHTML='Preview <button type="button" id="pv-fill">Fill sample</button><button type="button" id="pv-reset">Reset</button>';$('.top').insertBefore(b,$('#av'));
+const BUILD='3';
+async function pvStep(a){try{
+ const svcOf=k=>{const s=S.services.find(x=>x.kind===k);return s?s.id:k};
+ const ensureSvc=async()=>{if(!S.services.length)for(const V of SMP.service.slice(0,2))await put('services',null,{name:V.name,kind:V.kind,unit:V.unit,price:'',timeline:'',desc:''})};
+ const ensureLead=async()=>{if(S.leads.length)return S.leads[0];const L=pick(SMP.lead,0);const c=await clientFor(L.client);const id=await put('leads',null,{clientId:c,service:svcOf(L.service),status:'discovered',idea:L.idea,followUp:'',value:L.value});return S.leads.find(x=>x.id===id)};
+ const ensurePiece=async()=>{if(!S.portfolio.length)await pvPiece();return S.portfolio[0]};
+ if(a==='services'){await ensureSvc();if(S.services.length<2)await put('services',null,{name:SMP.service[1].name,kind:'mural',unit:'per sq ft',price:'',timeline:'',desc:''})}
+ else if(a==='svc'){await ensureSvc();const sm=s=>SMP.service.find(x=>x.kind===s.kind)||SMP.service[0];
+  const d=S.services.find(x=>!x.desc)||S.services[0];await put('services',d.id,{desc:d.desc||sm(d).desc,timeline:d.timeline||sm(d).timeline})}
+ else if(a==='svcPrice'){await ensureSvc();const sm=s=>SMP.service.find(x=>x.kind===s.kind)||SMP.service[0];const p=S.services.find(x=>!(+x.price>0))||S.services[0];await put('services',p.id,{price:p.price||sm(p).price,unit:p.unit||sm(p).unit})}
+ else if(a==='upload')await pvPiece();
+ else if(a==='name'){const p=S.portfolio.find(x=>!x.title)||await ensurePiece();if(!p.title)await put('portfolio',p.id,{title:pick(SMP.piece,0).title})}
+ else if(a==='lead'){const L=pick(SMP.lead,S.leads.length);const c=await clientFor(L.client);await put('leads',null,{clientId:c,service:svcOf(L.service),status:'discovered',idea:L.idea,followUp:'',value:L.value})}
+ else if(a==='leadEdit'){const l=await ensureLead();const c=client(l.clientId)||{};const L=SMP.lead.find(x=>x.client===c.name)||SMP.lead[0];
+  await put('clients',l.clientId,{person:c.person||L.person,email:c.email||L.email,phone:c.phone||L.phone,ig:c.ig||L.ig,area:c.area||L.area})}
+ else if(a==='leadFollow'){const l=await ensureLead();const c=client(l.clientId)||{};const L=SMP.lead.find(x=>x.client===c.name)||SMP.lead[0];await put('leads',l.id,{followUp:l.followUp||dIn(L.followUp)})}
+ else if(a==='project'){const V=pick(SMP.project,S.projects.length);const c=await clientFor(V.client);
+  await put('projects',null,{title:V.title,clientId:c,leadId:'',service:svcOf(V.service),status:V.status,fee:V.fee,start:dIn(V.start),due:'',location:V.location,notes:V.notes,tasks:(TPL[V.service]||[]).map(t=>({id:uid(),text:t,done:false,due:''}))})}
+ else if(a==='projectEdit'){const p=S.projects.find(x=>!x.due)||S.projects[0];if(p){const V=SMP.project.find(x=>x.title===p.title)||SMP.project[0];await put('projects',p.id,{due:dIn(V.due)})}}
+ else if(a==='feature'){const p=await ensurePiece();await put('portfolio',p.id,{featured:true})}
+ else return;
+ toast('Done with sample')}catch(e){failed(e)}}
+function previewBadge(){const b=document.createElement('div');b.className='pv';b.innerHTML='Preview v'+BUILD+' <button type="button" id="pv-fill">Fill sample</button><button type="button" id="pv-reset">Reset</button>';$('.top').insertBefore(b,$('#av'));
  const f=$('#pv-fill');f.onclick=async()=>{f.disabled=true;try{await pvFillStudio();toast(isFull()?'Sample records added.':'Sample studio added. Tap Step back to open each chapter.',4000)}finally{f.disabled=false}};
  const r=$('#pv-reset');r.onclick=()=>{if(!r.dataset.sure){r.dataset.sure=1;r.textContent='Tap again';setTimeout(()=>{delete r.dataset.sure;r.textContent='Reset'},4000);return}
   try{localStorage.removeItem(PKEY)}catch(e){}location.replace(location.pathname+'?preview')}}
