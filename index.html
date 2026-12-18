@@ -148,6 +148,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:8px}summary
 .acct{font-size:14px;color:var(--muted);margin:0 0 10px}
 .pv{display:flex;align-items:center;gap:6px;background:var(--ochre);color:#2d2219;border-radius:999px;padding:3px 4px 3px 12px;font-size:13px;font-weight:700;flex:none}
 .pv button{border:0;border-radius:999px;background:rgba(255,255,255,.75);color:#2d2219;font-size:13px;font-weight:600;min-height:30px;padding:0 10px;cursor:pointer}
+@media(max-width:430px){.pv{font-size:12px;padding-left:8px;gap:4px}.pv button{font-size:12px;padding:0 8px}}
 [hidden]{display:none!important}
 @media(min-width:900px){
  .app{grid-template-columns:236px 1fr;height:100dvh;overflow:hidden}
@@ -416,7 +417,7 @@ function checkReveal(){if(!loaded||!S.business||isFull()||revealing||$('#welcome
 function renderPanel(){if(!P.mod)return;const o=OBJ[P.mod];
  $('#peb').textContent=o.role;$('#ptitle').textContent=P.edit?editTitle():o.name;$('#px').setAttribute('aria-label',P.edit?'Back':'Back to the studio');$('#px').textContent=P.edit?'‹':'×';
  const key=P.mod+'|'+(P.edit?P.edit.t+(P.edit.id||'new'):'list');const keep=key===lastKey?$('#pb').scrollTop:0;lastKey=key;
- $('#pb').innerHTML=stripHTML()+(P.edit?editForm():o.locked?lockedView(o):VIEWS[P.mod]());hydrate($('#pb'));$('#pb').scrollTop=keep}
+ $('#pb').innerHTML=stripHTML()+(P.edit?editForm():o.locked?lockedView(o):VIEWS[P.mod]());hydrate($('#pb'));if(PREVIEW)pvFill($('#pb'));$('#pb').scrollTop=keep}
 let lastKey='';
 function tabs(list){const cur=P.tab[P.mod]||list[0][0];return [cur,`<div class="tabs">${list.map(([k,v])=>`<button class="tab" data-tab="${k}" aria-pressed="${cur===k}">${v}</button>`).join('')}</div>`]}
 function lockedView(o){return `<div class="lockbox"><b>Opens in ${o.locked}</b><ul>${o.coming.map(c=>`<li>${c}</li>`).join('')}</ul></div>
@@ -437,7 +438,7 @@ const VIEWS={
    :`<div class="empty"><p>What do you offer? Start with your two main services and fill in the details.</p><div class="acts" style="justify-content:center"><button class="btn" data-quick="both">Add window painting and murals</button><button class="btn ghost" data-new="service">Something else</button></div></div>`);
   return tb+`<p class="sum">${S.portfolio.length} piece${S.portfolio.length===1?'':'s'} · tap one to name it or put it on the Gallery Wall</p>
   ${S.portfolio.length?`<div class="grid">${S.portfolio.map(p=>`<button class="tile" data-edit="piece" data-id="${esc(p.id)}"><img ${picAttr(p)} alt="" loading="lazy"><div>${esc(p.title||'Untitled')}<small>${esc(p.service?svcLabel(p.service):'')}${p.featured?' · On the wall':''}</small></div></button>`).join('')}</div>`:`<div class="empty"><p>Add photos of murals and windows you’ve done. Pick several at once.</p></div>`}
-  <button class="btn wide" data-upload>Add photos +</button>`},
+  <button class="btn wide" data-upload>Add photos +</button>${PREVIEW?'<button class="btn ghost wide" data-samplepiece style="margin-top:8px">Add a sample piece</button>':''}`},
  gallery(){const F=S.portfolio.filter(p=>p.featured);const t=today();
   const first=(arr,fn=()=>true)=>arr.filter(fn).sort((a,b)=>(a.created||0)-(b.created||0))[0];
   const M=[['First piece in your portfolio',first(S.portfolio)],['Services defined',first(S.services)],['First lead pinned',first(S.leads)],['First project won',first(S.leads,l=>l.status==='won')],['First project completed',first(S.projects,p=>p.status==='complete')]];
@@ -529,6 +530,7 @@ $('#pb').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.edit){P.edit={t:d.edit,id:d.id};renderPanel();$('#pb').scrollTop=0;return}
  if(d.new){P.edit={t:d.new,id:null};renderPanel();$('#pb').scrollTop=0;return}
  if('upload' in d){$('#files').click();return}
+ if('samplepiece' in d){await pvPiece();toast('Sample piece added');return}
  if(d.jump){const k=d.jump==='lead'?'window':'board';if(P.mod===k){P.edit={t:d.jump,id:d.id};renderPanel()}else{P.pending={t:d.jump,id:d.id};location.hash=k}return}
  if('export' in d){exportData();return}
  if('signout' in d){if(!d.sure){d.sure=1;b.textContent='Tap again to sign out';return}try{await signOut(auth)}catch(e){}location.hash='';location.reload();return}
@@ -544,14 +546,14 @@ $('#pb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='t-new
 async function save(t,b){const F={};$('#pb').querySelectorAll('input,select,textarea').forEach(el=>{if(el.id)F[el.id]=el.type==='checkbox'?el.checked:el.value.trim()});
  const val=id=>F[id]??'';const E={...P.edit};b.disabled=true;try{
  if(t==='business'){await putMeta('business',{name:val('b-name'),owner:val('b-owner'),city:val('b-city'),email:val('b-email'),phone:val('b-phone'),website:normUrl(val('b-web')),ig:val('b-ig')});toast('Saved')}
- if(t==='lead'){const name=val('f-client');if(!name){toast('Add the business name');b.disabled=false;return}
+ if(t==='lead'){const name=val('f-client')||(PREVIEW?'Sample business':'');if(!name){toast('Add the business name');b.disabled=false;return}
   const cid=await clientFor(name,{person:val('f-person'),email:val('f-email'),phone:val('f-phone'),ig:val('f-ig'),area:val('f-area')});
   const was=E.id&&(S.leads.find(x=>x.id===E.id)||{}).status;
   const id=await put('leads',E.id,{clientId:cid,service:val('f-service'),status:val('f-status'),idea:val('f-idea'),followUp:val('f-follow'),value:val('f-value').replace(/[^\d.]/g,'')});
   if(val('f-status')==='won'&&was!=='won'&&!S.projects.some(p=>p.leadId===id)){P.edit={t:'lead',id};toast('Won! Start the project when you’re ready.');renderPanel();return}
   P.edit=null;toast('Saved')}
- if(t==='service'){if(!val('s-name')){toast('Give the service a name');b.disabled=false;return}
-  await put('services',E.id,{name:val('s-name'),kind:val('s-kind'),price:val('s-price').replace(/[^\d.]/g,''),unit:val('s-unit'),timeline:val('s-time'),desc:val('s-desc')});P.edit=null;toast('Saved')}
+ if(t==='service'){if(!val('s-name')&&!PREVIEW){toast('Give the service a name');b.disabled=false;return}
+  await put('services',E.id,{name:val('s-name')||'Sample service',kind:val('s-kind'),price:val('s-price').replace(/[^\d.]/g,''),unit:val('s-unit'),timeline:val('s-time'),desc:val('s-desc')});P.edit=null;toast('Saved')}
  if(t==='piece'){await put('portfolio',E.id,{title:val('w-title'),service:val('w-svc'),year:val('w-year'),for:val('w-for'),place:val('w-place'),desc:val('w-desc'),testimonial:val('w-test'),featured:!!F['w-feat']});P.edit=null;toast('Saved')}
  if(t==='project'){const cn=val('p-client');const cid=cn?await clientFor(cn):'';
   const id=await put('projects',E.id,{title:val('p-title'),clientId:cid,service:val('p-svc'),status:val('p-status'),fee:val('p-fee').replace(/[^\d.]/g,''),start:val('p-start'),due:val('p-due'),location:val('p-loc'),notes:val('p-notes'),tasks:(S.projects.find(x=>x.id===E.id)||{}).tasks||[]});
@@ -562,7 +564,7 @@ async function startProject(leadId){const l=S.leads.find(x=>x.id===leadId);if(!l
   P.pending={t:'project',id};location.hash='board';toast('Project started with a checklist')}catch(err){failed(err)}}
 async function taskOp(d){const p=S.projects.find(x=>x.id===P.edit.id);if(!p)return;let T=[...(p.tasks||[])];
  if(d.tpl)T=TPL[d.tpl].map(t=>({id:uid(),text:t,done:false,due:''}));
- if(d.addtask){const t=v('t-new');if(!t)return;T.push({id:uid(),text:t,due:v('t-due'),done:false})}
+ if('addtask' in d){const t=v('t-new');if(!t)return;T.push({id:uid(),text:t,due:v('t-due'),done:false})}
  if(d.tr)T=T.filter(x=>x.id!==d.tr);
  if(d.tt)T=T.map(x=>x.id===d.tt?{...x,done:!x.done}:x);
  try{await put('projects',p.id,{tasks:T});if(memory)return;const i=S.projects.findIndex(x=>x.id===p.id);if(i>=0)S.projects[i]={...S.projects[i],tasks:T};renderPanel();if(d.addtask)$('#t-new')&&$('#t-new').focus()}catch(err){failed(err)}}
@@ -571,12 +573,12 @@ async function exportData(){const data=JSON.stringify({exported:new Date().toISO
  try{await navigator.clipboard.writeText(data);toast('Copied your data. Paste it into a note to keep it.')}catch(e){toast('Download isn’t available here')}}
 
 /* ---- welcome ---- */
-let W={step:0,paid:''};
+let W={step:0,paid:PREVIEW?'some':''};
 function renderWelcome(){const B=S.business;if(!loaded||(B&&'website' in B)){$('#welcome').innerHTML='';return}if(B&&!W.seeded){W.seeded=1;W.owner=B.owner;W.name=B.name;W.paid=B.paid||''}
  $('#welcome').innerHTML=`<div class="welcome"><div class="wcard" role="dialog" aria-modal="true" aria-labelledby="wt">
  <div class="mark">Up to Something<span>Studio</span></div>
  ${W.step===0?`<h2 id="wt">Welcome to your studio.</h2><p>This studio fills in as your business grows. First, let’s get your details right.</p>
-  <label for="w-o">Your name</label><input id="w-o" value="${esc(W.owner||'Steph')}" autocomplete="given-name"><label for="w-b">Business name</label><input id="w-b" value="${esc(W.name||'Up to Something Studio')}"><label for="w-web">Your website</label><input id="w-web" type="url" inputmode="url" value="${esc(W.web||'')}" placeholder="yourwebsite.com">
+  <label for="w-o">Your name</label><input id="w-o" value="${esc(W.owner||'Steph')}" autocomplete="given-name"><label for="w-b">Business name</label><input id="w-b" value="${esc(W.name||'Up to Something Studio')}"><label for="w-web">Your website</label><input id="w-web" type="url" inputmode="url" value="${esc(W.web||(PREVIEW?'example.com':''))}" placeholder="yourwebsite.com">
   <button class="btn wide" id="w-next">Next</button>`
  :`<h2 id="wt">Let’s get a sense of where you’re at.</h2><p>Have you been paid for your creative work?</p>
   ${[['clients','Yes, I have paying clients'],['some','I’ve done some paid work'],['notyet','Not yet']].map(([k,t])=>`<button class="opt" data-paid="${k}" aria-pressed="${W.paid===k}">${t}</button>`).join('')}
@@ -619,7 +621,54 @@ function listen(){
  COLS.forEach(c=>onSnapshot(colRef(c),{includeMetadataChanges:true},s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));sortAll();have[c]=1;if(!s.metadata.fromCache){got[c]=1;clearTimeout(timer)}checkLoaded()},err));
  ['business','studio'].forEach(k=>onSnapshot(docRef('meta',k),{includeMetadataChanges:true},s=>{S[k]=s.exists()?{...s.data()}:(k==='business'?null:{});have[k]=1;if(!s.metadata.fromCache)got[k]=1;checkLoaded()},err))}
 
-function previewBadge(){const b=document.createElement('div');b.className='pv';b.innerHTML='Preview <button type="button" id="pv-reset">Reset</button>';$('.top').insertBefore(b,$('#av'));
+
+/* ---- preview only: sample values so every step can be tapped through ---- */
+const dIn=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const SMP={
+ lead:[{client:'Maple Leaf Café',service:'window',status:'won',idea:'Winter snowflakes and cocoa mugs across the front windows',followUp:3,value:'450',person:'Dana, owner',email:'dana@example.com',phone:'403-555-0142',ig:'@mapleleafcafe',area:'Kensington'},
+  {client:'Bloom & Stem Florist',service:'window',status:'talking',idea:'Spring florals climbing up the door glass',followUp:6,value:'600',person:'Priya, manager',email:'priya@example.com',phone:'403-555-0187',ig:'@bloomandstem',area:'Inglewood'},
+  {client:'Northside Brewing',service:'mural',status:'contacted',idea:'A mural of hop fields along the patio wall',followUp:10,value:'3200',person:'Marco, co-owner',email:'marco@example.com',phone:'403-555-0119',ig:'@northsidebrew',area:'Bridgeland'}],
+ service:[{name:'Seasonal window painting',kind:'window',price:'300',unit:'per window',timeline:'1 day on site',desc:'Hand-painted designs for your shopfront, changed with the seasons. I handle the design, the painting and the removal.'},
+  {name:'Interior mural',kind:'mural',price:'25',unit:'per sq ft',timeline:'1 to 2 weeks',desc:'A custom mural designed with you, sketched for your approval, then painted on site.'},
+  {name:'Holiday windows',kind:'window',price:'350',unit:'per window',timeline:'Half a day',desc:'Festive window art for the holidays, washable and removed in January.'}],
+ piece:[{title:'Café winter windows',year:'2025',for:'Maple Leaf Café',place:'Kensington',desc:'Snowflakes and cocoa mugs across three front windows.',testimonial:'Customers stop to take photos every day.',img:'studio.jpg',kind:'window'},
+  {title:'Florist spring door',year:'2025',for:'Bloom & Stem Florist',place:'Inglewood',desc:'Tulips and vines climbing the door glass.',testimonial:'Our busiest spring yet.',img:'icons/icon-512.png',kind:'window'},
+  {title:'Studio still life',year:'2024',for:'Personal',place:'Home studio',desc:'A vase study that became the studio’s logo.',testimonial:'',img:'icons/apple-touch-icon.png',kind:''}],
+ project:[{title:'Maple Leaf Café winter windows',client:'Maple Leaf Café',service:'window',status:'scheduled',fee:'450',start:5,due:7,location:'Kensington',notes:'Three front windows. Paint before opening hours.'},
+  {title:'Northside Brewing patio mural',client:'Northside Brewing',service:'mural',status:'planning',fee:'3200',start:20,due:35,location:'Bridgeland',notes:'About 130 sq ft on the patio wall.'}],
+ task:['Sketch the design','Buy paint and brushes','Book the install day','Send the client a photo']};
+const pick=(arr,n)=>arr[n%arr.length];
+function pvFill(root){if(!P.edit&&!root.querySelector('#b-name'))return;const e=P.edit||{};const isNew=!e.id;
+ const set=(id,val)=>{const el=root.querySelector('#'+id);if(el&&!el.value)el.value=val};
+ const sel=(id,val)=>{const el=root.querySelector('#'+id);if(!el)return;if(val&&isNew&&[...el.options].some(o=>o.value===val)){el.value=val;return}if(!el.value){const o=[...el.options].find(o=>o.value);if(o)el.value=o.value}};
+ const svcId=k=>{const s=S.services.find(x=>x.kind===k);return s?s.id:k};
+ if(e.t==='lead'){const L=pick(SMP.lead,S.leads.length+(isNew?0:1));
+  set('f-client',L.client);set('f-idea',L.idea);set('f-follow',dIn(L.followUp));set('f-value',L.value);set('f-person',L.person);set('f-email',L.email);set('f-phone',L.phone);set('f-ig',L.ig);set('f-area',L.area);sel('f-service',svcId(L.service))}
+ if(e.t==='service'){const kd=(root.querySelector('#s-kind')||{}).value;const V=isNew?pick(SMP.service,S.services.length):(SMP.service.find(x=>x.kind===kd)||SMP.service[0]);
+  set('s-name',V.name);set('s-price',V.price);set('s-time',V.timeline);set('s-desc',V.desc);sel('s-kind',V.kind);sel('s-unit',V.unit)}
+ if(e.t==='piece'){const V=pick(SMP.piece,S.portfolio.findIndex(x=>x.id===e.id)+3);
+  set('w-title',V.title);set('w-year',V.year);set('w-for',V.for);set('w-place',V.place);set('w-desc',V.desc);if(V.testimonial)set('w-test',V.testimonial);sel('w-svc','');
+  const f=root.querySelector('#w-feat');if(f&&!S.portfolio.some(x=>x.featured))f.checked=true}
+ if(e.t==='project'){const V=pick(SMP.project,S.projects.length);
+  set('p-title',V.title);set('p-client',V.client);set('p-fee',V.fee);set('p-start',dIn(V.start));set('p-due',dIn(V.due));set('p-loc',V.location);set('p-notes',V.notes);sel('p-svc',svcId(V.service));
+  const p=S.projects.find(x=>x.id===e.id);set('t-new',pick(SMP.task,((p&&p.tasks)||[]).length));set('t-due',dIn(2))}
+ set('b-city','Calgary');set('b-email','hello@example.com');set('b-phone','403-555-0100');set('b-web','example.com');set('b-ig','@uptosomethingstudio')}
+async function pvPiece(V){V=V||pick(SMP.piece,S.portfolio.length);const s=V.kind&&S.services.find(x=>x.kind===V.kind);
+ return put('portfolio',null,{title:V.title,service:s?s.id:'',year:V.year,for:V.for,place:V.place,desc:V.desc,testimonial:V.testimonial,featured:false,url:new URL(V.img,location.href).href})}
+async function pvFillStudio(){
+ if(!S.business||!('website' in S.business))await putMeta('business',{owner:(S.business&&S.business.owner)||'Steph',name:(S.business&&S.business.name)||'Up to Something Studio',website:'example.com',paid:'some',started:Date.now()});
+ for(const V of SMP.service)if(!S.services.some(x=>x.name===V.name))await put('services',null,{...V});
+ const svc=k=>{const s=S.services.find(x=>x.kind===k);return s?s.id:k};const leadId={};
+ for(const L of SMP.lead){const c=await clientFor(L.client,{person:L.person,email:L.email,phone:L.phone,ig:L.ig,area:L.area});
+  const ex=S.leads.find(x=>x.clientId===c);leadId[L.client]=ex?ex.id:await put('leads',null,{clientId:c,service:svc(L.service),status:L.status,idea:L.idea,followUp:dIn(L.followUp),value:L.value})}
+ for(const V of SMP.project){if(S.projects.some(x=>x.title===V.title))continue;const c=await clientFor(V.client);const tp=TPL[V.service]||[];
+  await put('projects',null,{title:V.title,clientId:c,leadId:V.status==='scheduled'?leadId[V.client]||'':'',service:svc(V.service),status:V.status,fee:V.fee,start:dIn(V.start),due:dIn(V.due),location:V.location,notes:V.notes,tasks:tp.map((t,i)=>({id:uid(),text:t,done:i<2,due:''}))})}
+ for(const V of SMP.piece)if(!S.portfolio.some(x=>x.title===V.title))await pvPiece(V);
+ const first=S.portfolio.find(x=>x.title===SMP.piece[0].title);if(first&&!S.portfolio.some(x=>x.featured))await put('portfolio',first.id,{featured:true})
+ renderWelcome();renderNav();refresh()}
+
+function previewBadge(){const b=document.createElement('div');b.className='pv';b.innerHTML='Preview <button type="button" id="pv-fill">Fill sample</button><button type="button" id="pv-reset">Reset</button>';$('.top').insertBefore(b,$('#av'));
+ const f=$('#pv-fill');f.onclick=async()=>{f.disabled=true;try{await pvFillStudio();toast(isFull()?'Sample records added.':'Sample studio added. Tap Step back to open each chapter.',4000)}finally{f.disabled=false}};
  const r=$('#pv-reset');r.onclick=()=>{if(!r.dataset.sure){r.dataset.sure=1;r.textContent='Tap again';setTimeout(()=>{delete r.dataset.sure;r.textContent='Reset'},4000);return}
   try{localStorage.removeItem(PKEY)}catch(e){}location.replace(location.pathname+'?preview')}}
 if(PREVIEW){let saved=null;try{saved=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}

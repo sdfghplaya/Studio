@@ -106,6 +106,8 @@ Add `?preview` to the end of the link: **https://sdfghplaya.github.io/Studio/?pr
 - It never connects to Firebase, so Steph's real records can't be read or changed.
 - Your test data stays there when you reload, so you can come back to it.
 - A yellow **Preview** badge sits at the top. Tap **Reset** twice to wipe the test data and start the welcome steps over.
+- Every form comes filled in with sample details, so you can tap Next and Save without typing. On the Easel's photo tab there's also **Add a sample piece**.
+- **Fill sample** on the badge adds a few services, leads, projects and photos at once. Tap **Step back** on each card to watch the three chapters open.
 - Photos are kept in the browser's small storage, so only a handful fit. Reset if it says storage is full.
 
 ---
